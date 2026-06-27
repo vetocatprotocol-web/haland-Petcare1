@@ -13,10 +13,16 @@ interface CageData {
   status?: string
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createCage = async (data: CageData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date(), updated_at: new Date() }
+  const record = { id, ...filterUndefined(data), created_at: new Date(), updated_at: new Date() }
   await db.insert(cages).values(record)
   writeToSyncQueue('cages', id, 'CREATE', record)
   writeAuditLog({ action: 'CREATE_CAGE', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
@@ -25,7 +31,7 @@ export const createCage = async (data: CageData) => {
 
 export const updateCage = async (id: string, patch: CageData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
   await db.update(cages).set(updated).where(eq(cages.id, id))
   writeToSyncQueue('cages', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_CAGE', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })

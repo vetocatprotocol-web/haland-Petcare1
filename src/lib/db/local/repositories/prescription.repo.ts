@@ -22,11 +22,17 @@ interface PrescriptionItemData {
   instructions?: string
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createPrescription = async (data: PrescriptionData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, date: new Date(), created_at: new Date(), updated_at: new Date() }
-  await db.insert(prescriptions).values(record as any)
+  const record = { id, ...filterUndefined(data), date: new Date(), created_at: new Date(), updated_at: new Date() }
+  await db.insert(prescriptions).values(record)
   writeToSyncQueue('prescriptions', id, 'CREATE', record)
   writeAuditLog({ action: 'CREATE_PRESCRIPTION', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
   return record
@@ -34,8 +40,8 @@ export const createPrescription = async (data: PrescriptionData) => {
 
 export const updatePrescription = async (id: string, patch: PrescriptionData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
-  await db.update(prescriptions).set(updated as any).where(eq(prescriptions.id, id))
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
+  await db.update(prescriptions).set(updated).where(eq(prescriptions.id, id))
   writeToSyncQueue('prescriptions', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_PRESCRIPTION', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })
   return { id, ...updated }

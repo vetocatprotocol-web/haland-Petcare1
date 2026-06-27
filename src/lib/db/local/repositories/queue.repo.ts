@@ -17,11 +17,17 @@ interface QueueData {
   status?: string
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createQueue = async (data: QueueData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date(), updated_at: new Date() }
-  await db.insert(queues).values(record as any)
+  const record = { id, ...filterUndefined(data), created_at: new Date(), updated_at: new Date() }
+  await db.insert(queues).values(record)
   writeToSyncQueue('queues', id, 'CREATE', record)
   writeAuditLog({ action: 'CREATE_QUEUE', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
   return record
@@ -29,8 +35,8 @@ export const createQueue = async (data: QueueData) => {
 
 export const updateQueue = async (id: string, patch: QueueData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
-  await db.update(queues).set(updated as any).where(eq(queues.id, id))
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
+  await db.update(queues).set(updated).where(eq(queues.id, id))
   writeToSyncQueue('queues', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_QUEUE', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })
   return { id, ...updated }

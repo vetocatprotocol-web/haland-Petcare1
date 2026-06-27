@@ -33,7 +33,11 @@ const patchHandler = withPermission('medical_records')(async function handler(
       headers: { 'Content-Type': 'application/json' },
     })
   }
-  const updated = await updateMedicalRecord(id, parsed.data)
+  const updated = await updateMedicalRecord(id, {
+    ...parsed.data,
+    visit_date: parsed.data.visit_date ? new Date(parsed.data.visit_date) : undefined,
+    follow_up_date: parsed.data.follow_up_date ? new Date(parsed.data.follow_up_date) : undefined,
+  })
   return new Response(JSON.stringify({ data: updated }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },

@@ -31,10 +31,16 @@ interface InventoryTransactionData {
   notes?: string
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createInventoryItem = async (data: InventoryItemData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date(), updated_at: new Date() }
+  const record = { id, ...filterUndefined(data), created_at: new Date(), updated_at: new Date() }
   await db.insert(inventoryItems).values(record)
   writeToSyncQueue('inventory_items', id, 'CREATE', record)
   writeAuditLog({ action: 'CREATE_INVENTORY_ITEM', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
@@ -43,7 +49,7 @@ export const createInventoryItem = async (data: InventoryItemData) => {
 
 export const updateInventoryItem = async (id: string, patch: InventoryItemData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
   await db.update(inventoryItems).set(updated).where(eq(inventoryItems.id, id))
   writeToSyncQueue('inventory_items', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_INVENTORY_ITEM', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })
@@ -64,7 +70,7 @@ export const findByClinic = async (clinicId: string) => {
 export const createBatch = async (data: InventoryBatchData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date(), updated_at: new Date() }
+  const record = { id, ...filterUndefined(data), created_at: new Date(), updated_at: new Date() }
   await db.insert(inventoryBatches).values(record)
   return record
 }
@@ -75,7 +81,7 @@ export const addBatch = createBatch
 export const createTransaction = async (data: InventoryTransactionData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date() }
+  const record = { id, ...filterUndefined(data), created_at: new Date() }
   await db.insert(inventoryTransactions).values(record)
   writeAuditLog({ action: 'INVENTORY_TRANSACTION', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
   return record

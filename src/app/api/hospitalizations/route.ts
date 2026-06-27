@@ -6,7 +6,14 @@ import {
 
 const getHandler = withPermission('hospitalization')(async function handler(req: Request) {
   const url = new URL(req.url)
-  const clinicId = url.searchParams.get('clinic_id') || undefined
+  const clinicId = url.searchParams.get('clinic_id') || (req as any).auth?.clinicId
+
+  if (!clinicId) {
+    return new Response(
+      JSON.stringify({ error: 'clinic_id is required' }),
+      { status: 400, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
 
   const hospitalizations = await findActiveHospitalizations(clinicId)
   return new Response(JSON.stringify({ data: hospitalizations }), {
@@ -38,15 +45,13 @@ const postHandler = withPermission('hospitalization')(async function handler(req
   }
 
   try {
-    const result = await admitPatient(
-      medical_record_id || null,
+    const result = await admitPatient({
+      clinic_id,
+      customer_id,
       pet_id,
       cage_id,
-      Number(initial_daily_cost),
-      reason,
-      clinic_id,
-      customer_id
-    )
+      notes: reason,
+    })
     return new Response(JSON.stringify({ data: result }), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },

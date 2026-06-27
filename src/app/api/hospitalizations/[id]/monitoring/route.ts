@@ -31,7 +31,11 @@ const postHandler = withPermission('hospitalization')(async function handler(
     )
   }
 
-  const entry = await createMonitoringEntry(id, vital_signs, notes)
+  const entry = await createMonitoringEntry({
+    hospitalization_id: id,
+    vital_signs,
+    notes
+  })
   return new Response(JSON.stringify({ data: entry }), {
     status: 201,
     headers: { 'Content-Type': 'application/json' },

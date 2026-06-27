@@ -17,7 +17,7 @@ const patchHandler = withPermission('hospitalization')(async function handler(
   }
 
   try {
-    const result = await updateDailyCost(id, daily_cost)
+    const result = await updateDailyCost(id, String(daily_cost))
     return new Response(JSON.stringify({ data: result }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

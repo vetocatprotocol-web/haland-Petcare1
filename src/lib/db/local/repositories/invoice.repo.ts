@@ -22,10 +22,16 @@ interface InvoiceItemData {
   total_price?: string
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createInvoice = async (data: InvoiceData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, issued_at: new Date(), created_at: new Date(), updated_at: new Date() }
+  const record = { id, ...filterUndefined(data), issued_at: new Date(), created_at: new Date(), updated_at: new Date() }
   await db.insert(invoices).values(record)
   writeToSyncQueue('invoices', id, 'CREATE', record)
   writeAuditLog({ action: 'CREATE_INVOICE', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
@@ -34,7 +40,7 @@ export const createInvoice = async (data: InvoiceData) => {
 
 export const updateInvoice = async (id: string, patch: InvoiceData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
   await db.update(invoices).set(updated).where(eq(invoices.id, id))
   writeToSyncQueue('invoices', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_INVOICE', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })
@@ -58,6 +64,7 @@ export const findInvoiceById = async (id: string) => {
 
 export const findByCustomer = async (customerId: string) => {
   const db = getLocalDb()
+  return db.select().from(invoices).where(eq(invoices.customer_id, customerId))
   return db.select().from(invoices).where(eq(invoices.customer_id, customerId))
 }
 

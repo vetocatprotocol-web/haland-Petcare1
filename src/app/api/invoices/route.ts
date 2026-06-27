@@ -23,8 +23,9 @@ const getHandler = withPermission('pos_payment')(async function handler(req: Req
 })
 
 const postHandler = withPermission('pos_payment')(async function handler(req: Request) {
+  const url = new URL(req.url)
   const body = await req.json()
-  const { medical_record_id, tax_rate, discount } = body
+  const { medical_record_id, tax_rate, discount, customer_id } = body
 
   if (!medical_record_id) {
     return new Response(JSON.stringify({ error: 'medical_record_id is required' }), {
@@ -34,10 +35,24 @@ const postHandler = withPermission('pos_payment')(async function handler(req: Re
   }
 
   try {
-    const result = await buildInvoiceFromMedicalRecord(medical_record_id, {
-      taxRate: tax_rate,
-      discount,
-    })
+    const clinicId = (req as any).auth?.clinicId
+    const customerId = url.searchParams.get('customer_id') || body.customer_id
+
+    if (!clinicId) {
+      return new Response(JSON.stringify({ error: 'clinic_id is required' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (!customerId) {
+      return new Response(JSON.stringify({ error: 'customer_id is required' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    const result = await buildInvoiceFromMedicalRecord(medical_record_id, clinicId, customerId)
     return new Response(JSON.stringify({ data: result }), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },

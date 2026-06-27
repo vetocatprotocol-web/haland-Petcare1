@@ -1,3 +1,5 @@
+'use server'
+
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
 import { createHash, randomBytes } from 'crypto'
 import type { AuthPayload, Role } from '@/types/auth'

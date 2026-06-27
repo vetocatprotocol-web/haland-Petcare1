@@ -13,10 +13,18 @@ const getHandler = withPermission('inventory')(async function handler(req: Reque
   const filter = url.searchParams.get('filter') // 'low-stock' | 'expiring-soon' | 'all'
   const threshold = Number(url.searchParams.get('threshold') || '5')
   const daysThreshold = Number(url.searchParams.get('days') || '30')
+  const clinicId = (req as any).auth?.clinicId
 
   try {
+    if (!clinicId) {
+      return new Response(JSON.stringify({ error: 'clinic_id is required' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
     if (filter === 'low-stock') {
-      const items = await getLowStockItems(threshold)
+      const items = await getLowStockItems(clinicId, threshold)
       return new Response(JSON.stringify({ data: items }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -24,7 +32,7 @@ const getHandler = withPermission('inventory')(async function handler(req: Reque
     }
 
     if (filter === 'expiring-soon') {
-      const items = await getExpiringSoonItems(daysThreshold)
+      const items = await getExpiringSoonItems(clinicId, daysThreshold)
       return new Response(JSON.stringify({ data: items }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },

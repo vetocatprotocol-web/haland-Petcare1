@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { verifyToken } from '@/lib/auth/jwt'
+import { verifyTokenClient } from '@/lib/auth/jwt-client'
 import { getLocalDb } from '@/lib/db/local/client'
 import { localUsers } from '@/lib/db/local/schema'
 import { eq } from 'drizzle-orm'
@@ -110,7 +110,7 @@ if (typeof window !== 'undefined') {
     const token = state.accessToken
     if (!token) return
 
-    const payload = await verifyToken(token)
+    const payload = await verifyTokenClient(token)
     if (!payload) {
       // Token invalid — try refresh
       await state.refreshSession()

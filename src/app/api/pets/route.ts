@@ -18,6 +18,7 @@ const postHandler = withPermission('pet_create')(async function handler(req: Req
   const data = {
     ...parsed.data,
     date_of_birth: parsed.data.date_of_birth ? new Date(parsed.data.date_of_birth) : undefined,
+    weight: parsed.data.weight ? String(parsed.data.weight) : undefined,
   }
   const record = await createPet(data)
   return new Response(JSON.stringify({ data: record }), { status: 201, headers: { 'Content-Type': 'application/json' } })

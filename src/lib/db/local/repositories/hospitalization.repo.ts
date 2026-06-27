@@ -30,10 +30,16 @@ interface MonitoringData {
   notes?: string
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createHospitalization = async (data: HospitalizationData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date(), updated_at: new Date() }
+  const record = { id, ...filterUndefined(data), created_at: new Date(), updated_at: new Date() }
   await db.insert(hospitalizations).values(record)
   writeToSyncQueue('hospitalizations', id, 'CREATE', record)
   writeAuditLog({ action: 'CREATE_HOSPITALIZATION', user_id: null, clinic_id: data.clinic_id || null, status: 'INFO', details: { id } })
@@ -42,7 +48,7 @@ export const createHospitalization = async (data: HospitalizationData) => {
 
 export const updateHospitalization = async (id: string, patch: HospitalizationData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
   await db.update(hospitalizations).set(updated).where(eq(hospitalizations.id, id))
   writeToSyncQueue('hospitalizations', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_HOSPITALIZATION', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })
@@ -119,7 +125,7 @@ export const admitPatient = async (data: { clinic_id: string; customer_id: strin
 export const calculateTotalCost = async (id: string) => {
   const db = getLocalDb()
   const [hospitalization] = await db.select().from(hospitalizations).where(eq(hospitalizations.id, id)).limit(1)
-  if (!hospitalization) return 0
+  if (!hospitalization) return { totalCost: 0, breakdown: {} }
 
   const endDate = hospitalization.discharge_date || new Date()
   const startDate = hospitalization.admission_date || endDate
@@ -134,7 +140,15 @@ export const calculateTotalCost = async (id: string) => {
     .limit(1)
 
   const dailyCost = rate ? parseFloat(rate.daily_cost as string) || 0 : 0
-  return dailyCost * daysHospitalized
+  const totalCost = dailyCost * daysHospitalized
+  
+  return {
+    totalCost,
+    breakdown: {
+      daysHospitalized,
+      dailyCost,
+    }
+  }
 }
 
 export const createMonitoringEntry = async (data: { hospitalization_id: string; vital_signs?: unknown; notes?: string }) => {

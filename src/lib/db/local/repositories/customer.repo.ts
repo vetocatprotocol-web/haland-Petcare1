@@ -15,10 +15,16 @@ interface CustomerData {
   metadata?: unknown
 }
 
+function filterUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
 export const createCustomer = async (data: CustomerData) => {
   const db = getLocalDb()
   const id = uuidv4()
-  const record = { id, ...data, created_at: new Date(), updated_at: new Date() }
+  const record = { id, ...filterUndefined(data), created_at: new Date(), updated_at: new Date() }
   await db.insert(customers).values(record)
   // optimistic return
   writeToSyncQueue('customers', id, 'CREATE', record)
@@ -28,7 +34,7 @@ export const createCustomer = async (data: CustomerData) => {
 
 export const updateCustomer = async (id: string, patch: CustomerData) => {
   const db = getLocalDb()
-  const updated = { ...patch, updated_at: new Date() }
+  const updated = filterUndefined({ ...patch, updated_at: new Date() })
   await db.update(customers).set(updated).where(eq(customers.id, id))
   writeToSyncQueue('customers', id, 'UPDATE', updated)
   writeAuditLog({ action: 'UPDATE_CUSTOMER', user_id: null, clinic_id: patch.clinic_id || null, status: 'INFO', details: { id } })

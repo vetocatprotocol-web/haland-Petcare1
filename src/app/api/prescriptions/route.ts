@@ -30,10 +30,7 @@ const postHandler = withPermission('prescriptions')(async function handler(req: 
     )
   }
 
-  const result = await createPrescription(
-    { clinic_id, customer_id, pet_id, prescribed_by, notes },
-    items
-  )
+  const result = await createPrescription({ clinic_id, customer_id, pet_id, prescribed_by, notes })
 
   return new Response(JSON.stringify({ data: result }), {
     status: 201,

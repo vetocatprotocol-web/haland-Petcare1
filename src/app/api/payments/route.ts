@@ -31,7 +31,7 @@ const postHandler = withPermission('pos_payment')(async function handler(req: Re
   }
 
   try {
-    const result = await processPayment(invoice_id, Number(amount), method, item_types)
+    const result = await processPayment({ invoice_id, amount: Number(amount), method })
     return new Response(JSON.stringify({ data: result }), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },
